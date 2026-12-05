@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Uji Proteksi Anti-Curang CBT</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: filter 0.15s ease;
+    }
+
+    /* Efek blur sementara jika PrintScreen / kehilangan fokus */
+    body.privacy-blur .main-wrapper {
+      filter: blur(14px);
+      pointer-events: none;
+    }
+
+    /* Anti-Print & Save as PDF */
+    @media print {
+      body {
+        display: none !important;
+      }
+    }
+
+    .main-wrapper {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .badge.ok .dot { background: var(--success); }
+    .badge.warn .dot { background: var(--warning); }
+    .badge.danger .dot { background: var(--danger); }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      flex: 1;
+    }
+
+    @media (max-width: 768px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 0.98rem;
+    }
+
+    textarea#examInput {
+      width: 100%;
+      min-height: 260px;
+      flex: 1;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 1rem;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    textarea#examInput:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    textarea#examInput:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .log-list {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+
+    .log-empty {
+      color: var(--muted);
+      text-align: center;
+      margin: auto;
+      font-family: inherit;
+    }
+
+    .log-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border-left: 3px solid var(--danger);
+      background: rgba(239, 68, 68, 0.1);
+      word-break: break-word;
+    }
+
+    .log-item.warn {
+      border-left-color: var(--warning);
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    .log-item.info {
+      border-left-color: var(--primary);
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .log-time {
+      color: var(--muted);
+      font-size: 0.72rem;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    /* Overlay Pengunci (Sebelum mulai & saat keluar fullscreen) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .overlay-box h2 {
+      margin: 0 0 10px;
+      font-size: 1.25rem;
+    }
+
+    .overlay-box p {
+      margin: 0 0 20px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .overlay-box button {
+      width: 100%;
+      padding: 12px;
+      font-size: 0.95rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--danger);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      transition: transform 0.25s ease;
+      z-index: 10000;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Overlay Mulai / Kunci Layar -->
+  <div id="lockOverlay" class="overlay">
+    <div class="overlay-box">
+      <h2 id="overlayTitle">Mode Uji Anti-Curang CBT</h2>
+      <p id="overlayDesc">
+        Klik tombol di bawah untuk mengaktifkan mode Layar Penuh (Fullscreen) dan seluruh sensor keamanan browser (Desktop & Android).
+      </p>
+      <button id="startBtn" class="btn-primary">Mulai Pengujian (Aktifkan Fullscreen)</button>
+    </div>
+  </div>
+
+  <!-- Notifikasi Pelanggaran Real-time -->
+  <div id="toast" class="toast">Pelanggaran terdeteksi!</div>
+
+  <div class="main-wrapper">
+    <header>
+      <div class="title-group">
+        <h1>CBT Anti-Cheat Testbed</h1>
+        <p id="deviceInfo">Mendeteksi perangkat...</p>
+      </div>
+      <div class="status-bar">
+        <span id="badgeFullscreen" class="badge"><span class="dot"></span> Fullscreen: Off</span>
+        <span id="badgeFocus" class="badge ok"><span class="dot"></span> Fokus: Aktif</span>
+        <span id="badgeScreen" class="badge ok"><span class="dot"></span> Layar: Normal</span>
+        <span id="badgeCount" class="badge ok"><span class="dot"></span> Pelanggaran: 0</span>
+      </div>
+    </header>
+
+    <div class="grid-layout">
+      <!-- Panel Input Ujian -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Area Jawaban</h2>
+          <span style="font-size: 0.78rem; color: var(--muted);">Copy/Paste & AI Injection Diblokir</span>
+        </div>
+
+        <textarea
+          id="examInput"
+          placeholder="silahkan ketik disini"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          disabled
+        ></textarea>
+
+        <div class="meta-row">
+          <span id="charCount">0 karakter</span>
+          <span id="viewportInfo">Viewport: -</span>
+        </div>
+      </section>
+
+      <!-- Panel Log Pelanggaran -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Log Pelanggaran Real-Time</h2>
+          <div class="btn-group">
+            <button id="downloadLogBtn" class="btn-secondary">Unduh .TXT</button>
+            <button id="clearLogBtn" class="btn-danger">Reset</button>
+          </div>
+        </div>
+
+        <div id="logList" class="log-list">
+          <div class="log-empty">Belum ada pelanggaran tercatat.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // --- Elemen DOM ---
+      const lockOverlay = document.getElementById('lockOverlay');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlayDesc = document.getElementById('overlayDesc');
+      const startBtn = document.getElementById('startBtn');
+      const examInput = document.getElementById('examInput');
+      const logList = document.getElementById('logList');
+      const charCount = document.getElementById('charCount');
+      const viewportInfo = document.getElementById('viewportInfo');
+      const deviceInfo = document.getElementById('deviceInfo');
+      const toast = document.getElementById('toast');
+
+      const badgeFullscreen = document.getElementById('badgeFullscreen');
+      const badgeFocus = document.getElementById('badgeFocus');
+      const badgeScreen = document.getElementById('badgeScreen');
+      const badgeCount = document.getElementById('badgeCount');
+      const downloadLogBtn = document.getElementById('downloadLogBtn');
+      const clearLogBtn = document.getElementById('clearLogBtn');
+
+      // --- State ---
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      let isMonitoring = false;
+      let violationCount = 0;
+      let logs = [];
+      let baseWidth = window.innerWidth;
+      let baseHeight = window.innerHeight;
+      let lastInputLength = 0;
+      let lastInputTime = 0;
+      let lastLogMap = {}; // Debounce agar event beruntun tidak spam log
+      let toastTimer = null;
+      let devtoolsOpen = false;
+
+      deviceInfo.textContent = `Perangkat: ${isMobile ? 'Mobile / Android' : 'Desktop'} • ${navigator.platform || 'Unknown OS'}`;
+
+      // --- Utilitas ---
+      function getTimeStamp() {
+        const now = new Date();
+        return now.toLocaleTimeString('id-ID', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+      }
+
+      function setBadge(el, state, text) {
+        el.className = `badge ${state}`;
+        el.innerHTML = `<span class="dot"></span> ${text}`;
+      }
+
+      function updateViewportInfo() {
+        viewportInfo.textContent = `Viewport: ${window.innerWidth}×${window.innerHeight} (Screen: ${screen.width}×${screen.height})`;
+      }
+
+      function addLog(category, detail, level = 'danger', countAsViolation = true) {
+        if (!isMonitoring && countAsViolation) return;
+
+        // Cegah duplikasi log identik dalam 600ms
+        const key = `${category}:${detail}`;
+        const now = Date.now();
+        if (lastLogMap[key] && now - lastLogMap[key] < 600) return;
+        lastLogMap[key] = now;
+
+        const time = getTimeStamp();
+        if (countAsViolation) {
+          violationCount++;
+          setBadge(badgeCount, violationCount > 0 ? 'danger' : 'ok', `Pelanggaran: ${violationCount}`);
+          showToast(`⚠ ${category}: ${detail}`);
+        }
+
+        logs.unshift({ time, category, detail, level, countAsViolation });
+
+        if (logList.querySelector('.log-empty')) {
+          logList.innerHTML = '';
+        }
+
+        const item = document.createElement('div');
+        item.className = `log-item ${level}`;
+        item.innerHTML = `<span class="log-time">[${time}] ${category}</span>${detail}`;
+        logList.prepend(item);
+      }
+
+      // --- 1. Fullscreen Lock ---
+      async function enterFullscreen() {
+        const el = document.documentElement;
+        try {
+          if (el.requestFullscreen) {
+            await el.requestFullscreen();
+          } else if (el.webkitRequestFullscreen) {
+            await el.webkitRequestFullscreen();
+          }
+        } catch (err) {
+          addLog('FULLSCREEN', 'Browser menolak Fullscreen otomatis (tetap memantau).', 'warn', false);
+        }
+
+        isMonitoring = true;
+        lockOverlay.classList.add('hidden');
+        examInput.disabled = false;
+        examInput.focus();
+
+        setTimeout(() => {
+          baseWidth = window.innerWidth;
+          baseHeight = window.innerHeight;
+          updateViewportInfo();
+          checkMultiMonitor();
+        }, 300);
+
+        addLog('SISTEM', 'Pengujian dimulai. Semua sensor keamanan aktif.', 'info', false);
+      }
+
+      startBtn.addEventListener('click', enterFullscreen);
+
+      function handleFullscreenChange() {
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        setBadge(badgeFullscreen, isFs ? 'ok' : 'danger', `Fullscreen: ${isFs ? 'Aktif' : 'Keluar'}`);
+
+        if (isMonitoring && !isFs) {
+          addLog('FULLSCREEN', 'Keluar dari mode layar penuh (Esc / tombol Back).');
+          examInput.disabled = true;
+          overlayTitle.textContent = 'Layar Penuh Terputus!';
+          overlayDesc.textContent = 'Anda keluar dari mode layar penuh. Pelanggaran telah dicatat. Kembali ke mode layar penuh untuk melanjutkan mengetik.';
+          startBtn.textContent = 'Kembali ke Mode Layar Penuh';
+          lockOverlay.classList.remove('hidden');
+        }
+      }
+
+      document.addEventListener('fullscreenchange', handleFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+      // --- 2. Page Visibility (Pindah Tab / Home Screen / Kunci Layar) ---
+      document.addEventListener('visibilitychange', () => {
+        if (!isMonitoring) return;
+        if (document.hidden) {
+          document.body.classList.add('privacy-blur');
+          setBadge(badgeFocus, 'danger', 'Fokus: Tersembunyi');
+          addLog('VISIBILITY', 'Tab disembunyikan / berpindah aplikasi / layar dikunci.');
+        } else {
+          document.body.classList.remove('privacy-blur');
+          setBadge(badgeFocus, 'ok', 'Fokus: Aktif');
+        }
+      });
+
+      // --- 3. Window Focus & Blur (Floating App / Notification Bar / Layar Kedua) ---
+      window.addEventListener('blur', () => {
+        if (!isMonitoring) return;
+        document.body.classList.add('privacy-blur');
+        setBadge(badgeFocus, 'danger', 'Fokus: Hilang');
+        addLog('WINDOW BLUR', 'Jendela kehilangan fokus (klik luar / floating app / panel notifikasi).');
+      });
+
+      window.addEventListener('focus', () => {
+        if (!isMonitoring) return;
+        document.body.classList.remove('privacy-blur');
+        setBadge(badgeFocus, 'ok', 'Fokus: Aktif');
+      });
+
+      // --- 4. Deteksi Split-Screen, Resize & Multi-Monitor ---
+      function checkMultiMonitor() {
+        if (!isMobile && window.screen && typeof window.screen.isExtended === 'boolean') {
+          if (window.screen.isExtended) {
+            setBadge(badgeScreen, 'danger', 'Layar: Multi-Monitor');
+            addLog('MULTI-MONITOR', 'Terdeteksi lebih dari satu layar (Extended Display) terhubung.');
+          }
+        }
+      }
+
+      function handleResize() {
+        updateViewportInfo();
+        if (!isMonitoring) return;
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const isTypingMobile = isMobile && document.activeElement === examInput;
+
+        // Deteksi perubahan lebar drastis (Split-screen vertikal / resize jendela)
+        const widthRatio = w / Math.max(baseWidth, 1);
+        const heightRatio = h / Math.max(baseHeight, 1);
+
+        if (!isMobile) {
+          // Di desktop, pengecilan jendela signifikan dicatat
+          if (w < screen.availWidth * 0.85 || h < screen.availHeight * 0.85) {
+            setBadge(badgeScreen, 'warn', 'Layar: Diperkecil');
+            addLog('RESIZE / SPLIT', `Ukuran jendela menyusut menjadi ${w}×${h}px.`);
+          } else {
+            setBadge(badgeScreen, 'ok', 'Layar: Normal');
+          }
+        } else {
+          // Di Android, hindari false positive saat virtual keyboard muncul
+          const orientationSwapped = Math.abs(w - baseHeight) < 120 && Math.abs(h - baseWidth) < 120;
+          if (orientationSwapped) {
+            baseWidth = w;
+            baseHeight = h;
+            return;
+          }
+
+          if (widthRatio < 0.82) {
+            setBadge(badgeScreen, 'danger', 'Layar: Split/Floating');
+            addLog('SPLIT-SCREEN', `Lebar layar menyusut drastis (${w}px dari ${baseWidth}px). Indikasi Split-Screen / Pop-up View.`);
+          } else if (heightRatio < 0.72 && !isTypingMobile) {
+            setBadge(badgeScreen, 'danger', 'Layar: Split-Screen');
+            addLog('SPLIT-SCREEN', `Tinggi layar menyusut (${h}px dari ${baseHeight}px) saat keyboard tidak aktif.`);
+          } else {
+            setBadge(badgeScreen, 'ok', 'Layar: Normal');
+          }
+        }
+      }
+
+      window.addEventListener('resize', handleResize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', updateViewportInfo);
+      }
+
+      // --- 5. Deteksi Mouse Keluar Area (Desktop) ---
+      document.addEventListener('mouseleave', () => {
+        if (!isMonitoring || isMobile) return;
+        addLog('CURSOR LEAVE', 'Kursor mouse keluar dari area jendela ujian.', 'warn');
+      });
+
+      // --- 6. Proteksi Clipboard, Klik Kanan, Drag & Drop ---
+      ['copy', 'cut', 'paste', 'contextmenu', 'dragstart', 'drop'].forEach(evt => {
+        document.addEventListener(evt, (e) => {
+          e.preventDefault();
+          if (isMonitoring) {
+            addLog('CLIPBOARD / AKSI', `Percobaan aksi "${evt.toUpperCase()}" diblokir.`);
+          }
+        });
+      });
+
+      // --- 7. Proteksi Textbox: Analisis beforeinput & Anti-AI Keyboard Injection ---
+      examInput.addEventListener('beforeinput', (e) => {
+        if (!isMonitoring) return;
+
+        const blockedTypes = ['insertFromPaste', 'insertFromDrop', 'insertFromYank', 'insertReplacementText'];
+        if (blockedTypes.includes(e.inputType)) {
+          e.preventDefault();
+          addLog('INPUT DIBLOKIR', `Tipe input mencurigakan (${e.inputType}) ditolak.`);
+          return;
+        }
+
+        // Deteksi suntikan banyak karakter sekaligus (clipboard keyboard HP / AI writer)
+        if (e.data && e.data.length > 5) {
+          e.preventDefault();
+          addLog('INJEKSI TEKS', `Terdeteksi input massal (${e.data.length} karakter sekaligus) via "${e.inputType}". Diblokir.`);
+        }
+      });
+
+      examInput.addEventListener('input', () => {
+        const now = Date.now();
+        const currentLen = examInput.value.length;
+        const diff = currentLen - lastInputLength;
+
+        // Fallback jika browser tidak memicu e.data pada beforeinput
+        if (isMonitoring && diff > 6 && (now - lastInputTime) < 80) {
+          addLog('ANOMALI KETIK', `Lonjakan ${diff} karakter dalam ${now - lastInputTime}ms (indikasi paste/keyboard AI).`, 'warn');
+        }
+
+        lastInputLength = currentLen;
+        lastInputTime = now;
+        charCount.textContent = `${currentLen} karakter`;
+      });
+
+      // --- 8. Blokir Shortcut Keyboard & Anti-PrintScreen ---
+      document.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        const ctrl = e.ctrlKey || e.metaKey;
+
+        const isDevToolsKey =
+          e.key === 'F12' ||
+          (ctrl && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
+          (ctrl && key === 'u');
+
+        const isBlockedShortcut =
+          isDevToolsKey ||
+          (ctrl && ['c', 'v', 'x', 'p', 's', 'a'].includes(key));
+
+        if (isBlockedShortcut) {
+          e.preventDefault();
+          if (isMonitoring) {
+            const combo = `${ctrl ? 'Ctrl+' : ''}${e.shiftKey ? 'Shift+' : ''}${e.key.toUpperCase()}`;
+            addLog('SHORTCUT DIBLOKIR', `Kombinasi tombol ${combo} dicegah.`);
+          }
+        }
+      });
+
+      document.addEventListener('keyup', (e) => {
+        if (!isMonitoring) return;
+        if (e.key === 'PrintScreen') {
+          document.body.classList.add('privacy-blur');
+          addLog('SCREENSHOT', 'Tombol PrintScreen ditekan. Layar diburamkan sementara.');
+          setTimeout(() => document.body.classList.remove('privacy-blur'), 1500);
+        }
+      });
+
+      // --- 9. Deteksi DevTools Docked (Desktop) ---
+      setInterval(() => {
+        if (!isMonitoring || isMobile) return;
+        const widthDiff = window.outerWidth - window.innerWidth > 160;
+        const heightDiff = window.outerHeight - window.innerHeight > 160;
+        if ((widthDiff || heightDiff) && !devtoolsOpen) {
+          devtoolsOpen = true;
+          addLog('DEVTOOLS', 'Terdeteksi panel Inspect Element / DevTools terbuka.');
+        } else if (!widthDiff && !heightDiff) {
+          devtoolsOpen = false;
+        }
+      }, 1000);
+
+      // --- Tombol Panel Log ---
+      clearLogBtn.addEventListener('click', () => {
+        logs = [];
+        violationCount = 0;
+        setBadge(badgeCount, 'ok', 'Pelanggaran: 0');
+        logList.innerHTML = '<div class="log-empty">Belum ada pelanggaran tercatat.</div>';
+      });
+
+      downloadLogBtn.addEventListener('click', () => {
+        if (logs.length === 0) {
+          showToast('Belum ada log untuk diunduh.');
+          return;
+        }
+        const header = `LAPORAN LOG UJI ANTI-CURANG CBT\nPerangkat: ${navigator.userAgent}\nTotal Pelanggaran: ${violationCount}\n${'='.repeat(50)}\n\n`;
+        const body = logs
+          .slice()
+          .reverse()
+          .map(l => `[${l.time}] [${l.category}] ${l.detail}`)
+          .join('\n');
+        const blob = new Blob([header + body], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `log-cbt-${Date.now()}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      updateViewportInfo();
+    })();
+  </script>
+</body>
+</html>
